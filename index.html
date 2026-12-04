@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жалобы на администрацию</title>
+<style>
+  :root{
+    --bg:#0b0b14; --card:rgba(255,255,255,.05); --line:rgba(255,255,255,.1);
+    --text:#eceaf7; --muted:#9b97b5; --accent:#7c5cff; --accent2:#ff5c8a;
+    --ok:#35d489; --warn:#ffb84d; --bad:#ff5c6c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--text);
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(124,92,255,.28), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(255,92,138,.2), transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1200px; margin:0 auto; padding:32px 18px 60px}
+  header{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:26px}
+  h1{margin:0; font-size:30px; letter-spacing:.3px}
+  h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{color:var(--muted); font-size:14px; margin-top:4px}
+  .grid{display:grid; grid-template-columns:380px 1fr; gap:22px; align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:22px; backdrop-filter:blur(10px);
+    box-shadow:0 10px 40px rgba(0,0,0,.35);
+    animation:rise .5s ease both;
+  }
+  @keyframes rise{from{opacity:0; transform:translateY(12px)}to{opacity:1; transform:none}}
+  .card h2{margin:0 0 16px; font-size:18px}
+  label{display:block; font-size:13px; color:var(--muted); margin:14px 0 6px}
+  label b{color:var(--accent2)}
+  input,textarea,select{
+    width:100%; padding:12px 14px; border-radius:12px; color:var(--text);
+    background:rgba(0,0,0,.3); border:1px solid var(--line); font:inherit; outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  textarea{resize:vertical; min-height:110px}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+  .hint{font-size:12px; color:var(--muted); margin-top:5px}
+  button{
+    font:inherit; cursor:pointer; border:0; border-radius:12px; padding:12px 18px; color:#fff; font-weight:600;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:transform .15s, filter .15s, opacity .15s;
+  }
+  button:hover{transform:translateY(-1px); filter:brightness(1.1)}
+  button:disabled{opacity:.5; cursor:wait}
+  .full{width:100%; margin-top:20px}
+  .ghost{background:rgba(255,255,255,.07); border:1px solid var(--line)}
+  .small{padding:7px 12px; font-size:13px; border-radius:9px}
+  .danger{background:rgba(255,92,108,.18); border:1px solid rgba(255,92,108,.4)}
+  .tools{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+  .tools input{flex:1; min-width:160px}
+  .tools select{width:auto}
+  .tablebox{overflow-x:auto}
+  table{width:100%; border-collapse:collapse; min-width:620px}
+  th{font-size:12px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); text-align:left; padding:10px 12px; border-bottom:1px solid var(--line)}
+  td{padding:14px 12px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px}
+  tr{animation:rise .35s ease both}
+  tbody tr:hover{background:rgba(255,255,255,.03)}
+  .num{color:var(--muted); font-variant-numeric:tabular-nums}
+  .nick{font-weight:600}
+  .reason{max-width:340px; white-space:pre-wrap; word-break:break-word; color:#d8d5ee}
+  a.ev{color:#9db4ff; text-decoration:none; word-break:break-all}
+  a.ev:hover{text-decoration:underline}
+  .date{color:var(--muted); font-size:12px; white-space:nowrap}
+  .badge{display:inline-block; padding:5px 11px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap}
+  .s0{background:rgba(255,184,77,.15); color:var(--warn)}
+  .s1{background:rgba(53,212,137,.15); color:var(--ok)}
+  .s2{background:rgba(255,92,108,.15); color:var(--bad)}
+  .empty{text-align:center; color:var(--muted); padding:40px 10px}
+  .actions{display:flex; gap:6px; flex-wrap:wrap}
+  .adminbar{display:flex; gap:8px; align-items:center}
+  .adminbar input{width:150px; padding:9px 12px}
+  .pill{font-size:12px; padding:5px 10px; border-radius:99px; background:rgba(53,212,137,.15); color:var(--ok)}
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%,30px); opacity:0;
+    background:#1b1a2e; border:1px solid var(--line); padding:12px 20px; border-radius:12px;
+    transition:.3s; z-index:10; box-shadow:0 10px 30px rgba(0,0,0,.5)
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  .toast.err{border-color:var(--bad)}
+  .toast.ok{border-color:var(--ok)}
+  .stats{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap}
+  .stat{flex:1; min-width:100px; background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; padding:10px 14px}
+  .stat b{display:block; font-size:22px}
+  .stat span{font-size:12px; color:var(--muted)}
+  .dbbar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:20px; padding:14px 18px; border:1px solid var(--line); border-radius:14px; background:var(--card)}
+  .dbbar .dbtext{color:var(--muted); font-size:14px}
+  .dbbar button{padding:9px 16px}
+  #dbbar:not(.show){display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Жалобы на <span>администрацию</span></h1>
+      <div class="sub">Подайте жалобу по формуляру — она попадёт в базу и будет рассмотрена</div>
+    </div>
+    <div class="adminbar" id="adminbar">
+      <input type="password" id="adminPass" placeholder="Пароль управления">
+      <button class="ghost small" id="adminBtn">Войти</button>
+    </div>
+  </header>
+
+  <div class="dbbar" id="dbbar"></div>
+
+  <div class="grid">
+    <form class="card" id="form" autocomplete="off">
+      <h2>📝 Формуляр жалобы</h2>
+
+      <label>1. Причина подачи <b>*</b></label>
+      <textarea id="reason" maxlength="2000" placeholder="Опишите, что нарушил администратор" required></textarea>
+
+      <label>2. Запись с нарушением администратора <b>*</b></label>
+      <input id="evidence" type="url" maxlength="500" placeholder="https://youtube.com/... или ссылка на видео/скриншот" required>
+      <div class="hint">Вставьте ссылку на видео или скриншот (YouTube, Imgur, Google Drive и т.д.)</div>
+
+      <label>3. Ваш никнейм на сервере <b>*</b></label>
+      <input id="nickname" maxlength="40" placeholder="Ваш ник" required>
+
+      <button class="full" id="submitBtn" type="submit">Подать жалобу</button>
+    </form>
+
+    <div class="card">
+      <h2>📋 Список жалоб</h2>
+      <div class="stats">
+        <div class="stat"><b id="stAll">0</b><span>Всего</span></div>
+        <div class="stat"><b id="stNew">0</b><span>На рассмотрении</span></div>
+        <div class="stat"><b id="stOk">0</b><span>Принято</span></div>
+        <div class="stat"><b id="stNo">0</b><span>Отклонено</span></div>
+      </div>
+      <div class="tools">
+        <input id="search" placeholder="Поиск по нику или причине...">
+        <select id="filter">
+          <option value="">Все статусы</option>
+          <option>На рассмотрении</option>
+          <option>Принята</option>
+          <option>Отклонена</option>
+        </select>
+      </div>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>№</th><th>Ник</th><th>Причина</th><th>Запись</th><th>Дата</th><th>Статус</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== НАСТРОЙКИ ======
+const ADMIN_PASSWORD = 'admin123'; // пароль управления (поменяй)
+const WEBHOOK = 'https://discord.com/api/webhooks/1578158675938513116/JGbt-1vfwPmZ1EGpk3Bnqk8DW-F2AyEoWR4BrpqdVEA4Q8mRsbRNqenlZ4yfNWszgXTm';
+// =======================
+
+const STATUSES = ['На рассмотрении', 'Принята', 'Отклонена'];
+let data = [];
+let dbHandle = null;   // ссылка на файл database.json на твоём ПК
+let isAdmin = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, type = 'ok') {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show ' + type;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', 2800);
+}
+
+// ---------- запоминаем файл базы между запусками ----------
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('complaints-db', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } }
+async function idbSet(k, v) { try { const d = await idb(); d.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch {} }
+
+// ---------- работа с файлом базы данных ----------
+async function readDB() {
+  const text = await (await dbHandle.getFile()).text();
+  if (!text.trim()) return [];
+  const j = JSON.parse(text);
+  return Array.isArray(j) ? j : [];
+}
+async function writeDB(list) {
+  const w = await dbHandle.createWritable();
+  await w.write(JSON.stringify(list, null, 2));
+  await w.close();
+}
+
+function setDbBar(state) {
+  const bar = $('dbbar');
+  if (state === 'ok') {
+    bar.innerHTML = '<span class="pill">● База данных подключена: ' + esc(dbHandle.name) + '</span>';
+  } else if (state === 'perm') {
+    bar.innerHTML = '<span class="dbtext">Нужно разрешение на доступ к файлу базы</span><button id="dbBtn" class="small">Разрешить доступ</button>';
+    $('dbBtn').onclick = grant;
+  } else if (state === 'unsupported') {
+    bar.innerHTML = '<span class="dbtext" style="color:var(--bad)">Откройте страницу в Google Chrome или Microsoft Edge</span>';
+  } else {
+    bar.innerHTML = '<span class="dbtext">Подключите файл <b>database.json</b>, чтобы сохранять жалобы</span><button id="dbBtn" class="small">Подключить базу данных</button>';
+    $('dbBtn').onclick = connect;
+  }
+  $('submitBtn').disabled = state !== 'ok';
+}
+
+async function connect() {
+  try {
+    const [h] = await window.showOpenFilePicker({
+      types: [{ description: 'База данных (database.json)', accept: { 'application/json': ['.json'] } }]
+    });
+    if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') return toast('Доступ не разрешён', 'err');
+    dbHandle = h; await idbSet('handle', h);
+    setDbBar('ok'); await load(); toast('База данных подключена ✅');
+  } catch (e) { if (e.name !== 'AbortError') toast('Не удалось открыть файл', 'err'); }
+}
+async function grant() {
+  try {
+    if ((await dbHandle.requestPermission({ mode: 'readwrite' })) === 'granted') { setDbBar('ok'); await load(); }
+    else toast('Доступ не разрешён', 'err');
+  } catch { toast('Выберите файл заново', 'err'); dbHandle = null; setDbBar('none'); }
+}
+
+async function load() {
+  if (!dbHandle) return;
+  try { data = (await readDB()).sort((a, b) => b.createdAt - a.createdAt); render(); }
+  catch { toast('Не удалось прочитать database.json (проверьте, что там [] или список жалоб)', 'err'); }
+}
+
+// ---------- Discord ----------
+async function notify(title, color, c) {
+  if (!WEBHOOK) return;
+  try {
+    await fetch(WEBHOOK, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'Жалобы на администрацию',
+        allowed_mentions: { parse: [] },
+        embeds: [{
+          title, color,
+          fields: [
+            { name: '👤 Никнейм', value: c.nickname.slice(0, 100) || '—', inline: true },
+            { name: '📌 Статус', value: c.status, inline: true },
+            { name: '📝 Причина подачи', value: c.reason.slice(0, 1000) || '—' },
+            { name: '🎥 Запись нарушения', value: c.evidence.slice(0, 500) || '—' }
+          ],
+          footer: { text: 'Жалоба №' + c.id },
+          timestamp: new Date().toISOString()
+        }]
+      })
+    });
+  } catch {}
+}
+
+function safeLink(u) { return /^https?:\/\//i.test(u) ? u : '#'; }
+
+function render() {
+  const q = $('search').value.toLowerCase().trim();
+  const f = $('filter').value;
+  const list = data.filter(c =>
+    (!f || c.status === f) &&
+    (!q || c.nickname.toLowerCase().includes(q) || c.reason.toLowerCase().includes(q)));
+
+  $('stAll').textContent = data.length;
+  $('stNew').textContent = data.filter(c => c.status === STATUSES[0]).length;
+  $('stOk').textContent = data.filter(c => c.status === STATUSES[1]).length;
+  $('stNo').textContent = data.filter(c => c.status === STATUSES[2]).length;
+
+  if (!list.length) { $('rows').innerHTML = '<tr><td colspan="6" class="empty">Жалоб пока нет</td></tr>'; return; }
+
+  $('rows').innerHTML = list.map((c, i) => {
+    const idx = STATUSES.indexOf(c.status);
+    const num = data.length - data.indexOf(c);
+    const admin = isAdmin ? `
+      <div class="actions" style="margin-top:8px">
+        <select data-id="${esc(c.id)}" class="stSel small" style="padding:6px 8px;border-radius:9px">
+          ${STATUSES.map(s => `<option ${s === c.status ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+        <button class="small danger delBtn" data-id="${esc(c.id)}">Удалить</button>
+      </div>` : '';
+    return `<tr style="animation-delay:${Math.min(i, 10) * 30}ms">
+      <td class="num">#${num}</td>
+      <td class="nick">${esc(c.nickname)}</td>
+      <td class="reason">${esc(c.reason)}</td>
+      <td><a class="ev" href="${esc(safeLink(c.evidence))}" target="_blank" rel="noopener noreferrer">Открыть ↗</a></td>
+      <td class="date">${new Date(c.createdAt).toLocaleString('ru-RU')}</td>
+      <td><span class="badge s${idx < 0 ? 0 : idx}">${esc(c.status)}</span>${admin}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ---------- подача жалобы ----------
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!dbHandle) return toast('Сначала подключите базу данных', 'err');
+  const btn = $('submitBtn'); btn.disabled = true;
+  try {
+    const item = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      reason: $('reason').value.trim().slice(0, 2000),
+      evidence: $('evidence').value.trim().slice(0, 500),
+      nickname: $('nickname').value.trim().slice(0, 40),
+      status: STATUSES[0],
+      createdAt: Date.now()
+    };
+    if (!item.reason || !item.evidence || !item.nickname) throw new Error('Заполните все поля');
+    if (!/^https?:\/\//i.test(item.evidence)) throw new Error('Запись должна быть ссылкой (https://...)');
+    const list = await readDB(); list.push(item); await writeDB(list);
+    notify('🚨 Новая жалоба на администрацию', 0xff5c8a, item);
+    $('form').reset(); toast('Жалоба отправлена ✅'); await load();
+  } catch (err) { toast(err.message || 'Ошибка записи в базу', 'err'); }
+  btn.disabled = false;
+});
+
+$('search').addEventListener('input', render);
+$('filter').addEventListener('change', render);
+
+// ---------- управление (статус / удаление) ----------
+$('rows').addEventListener('change', async e => {
+  if (!e.target.classList.contains('stSel') || !isAdmin) return;
+  try {
+    const list = await readDB(); const c = list.find(x => x.id === e.target.dataset.id);
+    if (!c) throw new Error('Не найдено');
+    c.status = e.target.value; await writeDB(list);
+    notify('🔔 Статус жалобы изменён', c.status === STATUSES[1] ? 0x35d489 : c.status === STATUSES[2] ? 0xff5c6c : 0xffb84d, c);
+    toast('Статус обновлён'); await load();
+  } catch (err) { toast(err.message, 'err'); }
+});
+$('rows').addEventListener('click', async e => {
+  if (!e.target.classList.contains('delBtn') || !isAdmin) return;
+  if (!confirm('Удалить жалобу?')) return;
+  try {
+    const list = (await readDB()).filter(x => x.id !== e.target.dataset.id);
+    await writeDB(list); toast('Удалено'); await load();
+  } catch (err) { toast(err.message, 'err'); }
+});
+
+function tryAdmin(pass, silent) {
+  isAdmin = pass === ADMIN_PASSWORD;
+  $('dbbar').classList.toggle('show', isAdmin);
+  if (isAdmin) {
+    sessionStorage.setItem('adminPass', pass);
+    $('adminbar').innerHTML = '<span class="pill">● Режим управления</span><button class="ghost small" id="logoutBtn">Выйти</button>';
+    $('logoutBtn').onclick = () => { sessionStorage.removeItem('adminPass'); location.reload(); };
+    if (!silent) toast('Доступ открыт');
+  } else if (!silent) toast('Неверный пароль', 'err');
+  render();
+}
+$('adminBtn').onclick = () => tryAdmin($('adminPass').value);
+$('adminPass').addEventListener('keydown', e => { if (e.key === 'Enter') tryAdmin($('adminPass').value); });
+
+// ---------- старт ----------
+(async function init() {
+  if (!window.showOpenFilePicker) return setDbBar('unsupported');
+  setDbBar('none');
+  const h = await idbGet('handle');
+  if (h) {
+    dbHandle = h;
+    let p = 'prompt';
+    try { p = await h.queryPermission({ mode: 'readwrite' }); } catch {}
+    if (p === 'granted') { setDbBar('ok'); await load(); } else setDbBar('perm');
+  }
+  const saved = sessionStorage.getItem('adminPass');
+  if (saved) tryAdmin(saved, true);
+  setInterval(load, 30000);
+})();
+</script>
+</body>
+</html>
